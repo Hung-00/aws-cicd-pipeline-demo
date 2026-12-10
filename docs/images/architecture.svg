@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="640" viewBox="0 0 1100 640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b45309"/>
+    </marker>
+    <style>
+      .t{font-size:14px;fill:#0f172a;font-weight:600}
+      .s{font-size:11.5px;fill:#475569}
+      .h{font-size:15px;font-weight:700}
+      .lbl{font-size:11px;fill:#334155}
+      .box{rx:10;ry:10;stroke-width:1.5}
+      .line{stroke:#475569;stroke-width:1.6;fill:none;marker-end:url(#arr)}
+      .mon{stroke:#b45309;stroke-width:1.4;fill:none;stroke-dasharray:5 4;marker-end:url(#arrM)}
+    </style>
+  </defs>
+
+  <rect width="1100" height="640" fill="#ffffff"/>
+  <text x="550" y="32" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#0f172a">AWS CI/CD Pipeline Demo: architecture</text>
+
+  <!-- ===== GitHub zone ===== -->
+  <rect x="20" y="55" width="330" height="565" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6 4"/>
+  <text x="40" y="80" class="h" fill="#334155">GitHub</text>
+
+  <rect x="45" y="95" width="280" height="56" class="box" fill="#eef2ff" stroke="#6366f1"/>
+  <text x="185" y="118" text-anchor="middle" class="t">Developer</text>
+  <text x="185" y="136" text-anchor="middle" class="s">branch → pull request → merge main</text>
+
+  <rect x="45" y="180" width="280" height="110" class="box" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="185" y="203" text-anchor="middle" class="t">CI workflow (every PR)</text>
+  <text x="60" y="226" class="s">• ruff lint + pytest (coverage ≥ 90%)</text>
+  <text x="60" y="244" class="s">• terraform fmt / validate / tflint</text>
+  <text x="60" y="262" class="s">• Checkov IaC security scan</text>
+  <text x="60" y="280" class="s">• terraform plan ×3 → PR comment</text>
+
+  <rect x="45" y="320" width="280" height="190" class="box" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="185" y="343" text-anchor="middle" class="t">CD workflow (merge to main)</text>
+  <rect x="65" y="358" width="240" height="32" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="185" y="379" text-anchor="middle" class="lbl">env: dev → apply + smoke test</text>
+  <rect x="65" y="404" width="240" height="32" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="185" y="425" text-anchor="middle" class="lbl">env: staging → apply + smoke test</text>
+  <rect x="65" y="450" width="240" height="44" rx="6" fill="#fee2e2" stroke="#ef4444"/>
+  <text x="185" y="468" text-anchor="middle" class="lbl">manual approval (prod reviewers)</text>
+  <text x="185" y="485" text-anchor="middle" class="lbl">env: prod → apply + smoke test</text>
+  <path d="M185 390 L185 402" class="line"/>
+  <path d="M185 436 L185 448" class="line"/>
+
+  <rect x="45" y="530" width="280" height="72" class="box" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="185" y="552" text-anchor="middle" class="t">Ops workflows</text>
+  <text x="185" y="572" text-anchor="middle" class="s">drift.yml: weekly drift detection</text>
+  <text x="185" y="590" text-anchor="middle" class="s">destroy.yml: one-click teardown</text>
+
+  <path d="M185 151 L185 178" class="line"/>
+  <path d="M185 290 L185 318" class="line"/>
+
+  <!-- ===== Auth / state zone ===== -->
+  <rect x="380" y="55" width="220" height="565" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-dasharray="6 4"/>
+  <text x="400" y="80" class="h" fill="#92400e">Identity &amp; state</text>
+
+  <rect x="400" y="100" width="180" height="78" class="box" fill="#fff" stroke="#f59e0b"/>
+  <text x="490" y="122" text-anchor="middle" class="t">GitHub OIDC token</text>
+  <text x="490" y="141" text-anchor="middle" class="s">short-lived JWT, sub =</text>
+  <text x="490" y="157" text-anchor="middle" class="s">repo:…:environment:&lt;env&gt;</text>
+
+  <rect x="400" y="215" width="180" height="140" class="box" fill="#fff" stroke="#f59e0b"/>
+  <text x="490" y="238" text-anchor="middle" class="t">IAM roles</text>
+  <text x="410" y="262" class="s">cicd-demo-gha-plan</text>
+  <text x="420" y="278" class="s">read-only, PRs + main</text>
+  <text x="410" y="302" class="s">cicd-demo-gha-deploy-</text>
+  <text x="420" y="318" class="s">&lt;env&gt;: writes only to</text>
+  <text x="420" y="334" class="s">cicd-demo-&lt;env&gt;-* names</text>
+
+  <rect x="400" y="395" width="180" height="96" class="box" fill="#fff" stroke="#f59e0b"/>
+  <text x="490" y="418" text-anchor="middle" class="t">S3 Terraform state</text>
+  <text x="490" y="438" text-anchor="middle" class="s">1 key per environment</text>
+  <text x="490" y="455" text-anchor="middle" class="s">versioned · encrypted</text>
+  <text x="490" y="472" text-anchor="middle" class="s">native lockfile</text>
+
+  <rect x="400" y="520" width="180" height="78" class="box" fill="#fff" stroke="#f59e0b"/>
+  <text x="490" y="543" text-anchor="middle" class="t">AWS Budget</text>
+  <text x="490" y="562" text-anchor="middle" class="s">e-mail at 80% of $5</text>
+  <text x="490" y="579" text-anchor="middle" class="s">(created by bootstrap)</text>
+
+  <path d="M325 400 C360 400 360 140 398 140" class="line"/>
+  <text x="372" y="330" class="lbl" text-anchor="middle" transform="rotate(-90 372 330)">OIDC AssumeRole</text>
+  <path d="M490 178 L490 213" class="line"/>
+  <path d="M490 355 L490 393" class="line"/>
+
+  <!-- ===== AWS env zone ===== -->
+  <rect x="630" y="55" width="450" height="565" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="6 4"/>
+  <text x="650" y="80" class="h" fill="#9a3412">AWS · one stack per env (dev / staging / prod)</text>
+
+  <rect x="660" y="100" width="120" height="50" class="box" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="720" y="123" text-anchor="middle" class="t">Client</text>
+  <text x="720" y="140" text-anchor="middle" class="s">curl / browser</text>
+
+  <rect x="660" y="185" width="190" height="72" class="box" fill="#fdf4ff" stroke="#a855f7"/>
+  <text x="755" y="208" text-anchor="middle" class="t">API Gateway HTTP API</text>
+  <text x="755" y="227" text-anchor="middle" class="s">5 routes · throttling</text>
+  <text x="755" y="244" text-anchor="middle" class="s">JSON access logs</text>
+
+  <rect x="660" y="295" width="190" height="72" class="box" fill="#fff7ed" stroke="#f97316"/>
+  <text x="755" y="318" text-anchor="middle" class="t">Lambda (Python 3.12)</text>
+  <text x="755" y="337" text-anchor="middle" class="s">arm64 · X-Ray tracing</text>
+  <text x="755" y="354" text-anchor="middle" class="s">least-privilege role</text>
+
+  <rect x="660" y="405" width="190" height="72" class="box" fill="#eff6ff" stroke="#2563eb"/>
+  <text x="755" y="428" text-anchor="middle" class="t">DynamoDB</text>
+  <text x="755" y="447" text-anchor="middle" class="s">on-demand · encrypted</text>
+  <text x="755" y="464" text-anchor="middle" class="s">PITR backups in prod</text>
+
+  <path d="M720 150 L720 183" class="line"/>
+  <path d="M755 257 L755 293" class="line"/>
+  <path d="M755 367 L755 403" class="line"/>
+
+  <rect x="885" y="185" width="175" height="182" class="box" fill="#fefce8" stroke="#ca8a04"/>
+  <text x="972" y="208" text-anchor="middle" class="t">CloudWatch</text>
+  <text x="897" y="232" class="s">• Dashboard (8 widgets)</text>
+  <text x="897" y="252" class="s">• Alarm: Lambda errors</text>
+  <text x="897" y="272" class="s">• Alarm: API 5xx</text>
+  <text x="897" y="292" class="s">• Alarm: p95 latency</text>
+  <text x="897" y="312" class="s">• Logs + Logs Insights</text>
+  <text x="897" y="332" class="s">• Metrics from all 3</text>
+  <text x="897" y="352" class="s">  services</text>
+
+  <rect x="885" y="405" width="175" height="72" class="box" fill="#fef2f2" stroke="#dc2626"/>
+  <text x="972" y="428" text-anchor="middle" class="t">SNS topic</text>
+  <text x="972" y="447" text-anchor="middle" class="s">alarm + OK notifications</text>
+  <text x="972" y="464" text-anchor="middle" class="s">→ e-mail (optional)</text>
+
+  <path d="M850 221 L883 221" class="mon"/>
+  <path d="M850 331 L883 331" class="mon"/>
+  <path d="M850 441 C870 441 870 360 883 350" class="mon"/>
+  <path d="M972 367 L972 403" class="mon"/>
+
+  <!-- terraform apply arrow -->
+  <path d="M580 300 C610 300 610 520 658 520" class="line"/>
+  <rect x="660" y="500" width="400" height="100" class="box" fill="#ffffff" stroke="#ea580c"/>
+  <text x="860" y="523" text-anchor="middle" class="t">Terraform module infra/modules/service</text>
+  <text x="860" y="545" text-anchor="middle" class="s">same module for every env; per-env sizing in terraform.tfvars</text>
+  <text x="860" y="563" text-anchor="middle" class="s">dev 128 MB / 3-day logs · staging 256 MB / 7 days</text>
+  <text x="860" y="581" text-anchor="middle" class="s">prod 256 MB / 30 days / PITR / tighter latency alarm</text>
+  <text x="624" y="400" class="lbl" text-anchor="middle" transform="rotate(90 624 400)">terraform apply</text>
+
+  <!-- legend -->
+  <line x1="660" y1="630" x2="690" y2="630" class="line"/><text x="696" y="634" class="lbl">request / deploy flow</text>
+  <line x1="840" y1="630" x2="870" y2="630" class="mon"/><text x="876" y="634" class="lbl">metrics, logs, alerts</text>
+</svg>

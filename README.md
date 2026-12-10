@@ -11,32 +11,13 @@ A production-style CI/CD pipeline for a serverless REST API on AWS:
 - **Monitoring**: CloudWatch dashboard, alarms (errors, 5xx, p95 latency) → SNS e-mail, structured JSON logs, X-Ray tracing.
 - **Operations**: weekly drift detection, one-click teardown, budget alert. Runs inside the AWS free tier at demo traffic.
 
-> Hướng dẫn cài đặt bằng tiếng Việt: [docs/SETUP.vi.md](docs/SETUP.vi.md)
+> Tiếng Việt: [kiến trúc](docs/ARCHITECTURE.vi.md) · [hướng dẫn cài đặt](docs/SETUP.vi.md)
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    dev([Developer]) -->|pull request| GH[GitHub]
-    subgraph GHA[GitHub Actions]
-        CI[CI<br/>ruff · pytest · tf validate<br/>tflint · checkov · plan]
-        CD[CD<br/>dev → staging → prod<br/>apply + smoke test]
-    end
-    GH --> CI
-    GH -->|merge to main| CD
-    CD -->|OIDC AssumeRole<br/>per environment| IAM[IAM deploy role]
-    IAM --> TF[(S3 Terraform state<br/>native locking)]
+![Architecture diagram](docs/images/architecture.svg)
 
-    subgraph AWS["AWS account (one stack per env)"]
-        APIGW[API Gateway<br/>HTTP API] --> L[Lambda<br/>Python 3.12 · arm64]
-        L --> DDB[(DynamoDB<br/>on-demand)]
-        L -.logs/metrics/traces.-> CW[CloudWatch<br/>dashboard + alarms]
-        APIGW -.access logs/metrics.-> CW
-        CW --> SNS[SNS] --> mail([E-mail])
-    end
-    IAM --> AWS
-    user([Client]) --> APIGW
-```
+Detailed design, sequence diagrams (request flow, OIDC trust, CI/CD promotion) and trade-offs: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** · [Tiếng Việt](docs/ARCHITECTURE.vi.md)
 
 ### Pipeline flow
 
