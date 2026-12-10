@@ -1,0 +1,68 @@
+name: CD
+
+# Every merge to main is promoted dev -> staging -> prod.
+# Each stage runs in a GitHub Environment, which is also what the AWS IAM role
+# trusts, so a job can only touch the environment it is declared for.
+# Add "Required reviewers" on the prod environment for a manual approval gate.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-main
+  cancel-in-progress: false # never cancel a running terraform apply
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions: # must cover what any job in ci.yml may request
+      contents: read
+      id-token: write
+      pull-requests: write
+
+  check-config:
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        run: |
+          if [ -n "${{ vars.AWS_ACCOUNT_ID }}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::AWS is not configured yet (vars.AWS_ACCOUNT_ID empty) - skipping deploy. See README > Setup."
+          fi
+
+  dev:
+    needs: [ci, check-config]
+    if: needs.check-config.outputs.configured == 'true'
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: dev
+    permissions:
+      contents: read
+      id-token: write
+
+  staging:
+    needs: dev
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: staging
+    permissions:
+      contents: read
+      id-token: write
+
+  prod:
+    needs: staging
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: prod
+    permissions:
+      contents: read
+      id-token: write

@@ -1,0 +1,75 @@
+name: deploy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+
+env:
+  TF_VERSION: "1.10.5"
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.out.outputs.api_url }}
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: tf-${{ inputs.environment }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: infra/envs/${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Configure AWS credentials (OIDC, no static keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/cicd-demo-gha-deploy-${{ inputs.environment }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: terraform init
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="region=${{ vars.AWS_REGION }}"
+
+      - name: terraform plan
+        run: |
+          terraform plan -input=false -out=tfplan \
+            -var="app_version=${GITHUB_SHA::7}" \
+            -var="alarm_email=${{ vars.ALARM_EMAIL }}"
+
+      - name: terraform apply
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Read outputs
+        id: out
+        run: |
+          echo "api_url=$(terraform output -raw api_url)" >> "$GITHUB_OUTPUT"
+          echo "dashboard_url=$(terraform output -raw dashboard_url)" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        working-directory: .
+        run: ./scripts/smoke_test.sh "${{ steps.out.outputs.api_url }}" "${GITHUB_SHA::7}"
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ inputs.environment }} deployed: \`${GITHUB_SHA::7}\`"
+            echo "- API: ${{ steps.out.outputs.api_url }}"
+            echo "- Dashboard: ${{ steps.out.outputs.dashboard_url }}"
+          } >> "$GITHUB_STEP_SUMMARY"
